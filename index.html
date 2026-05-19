@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园课程表智能体</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            color: #333;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .schedule-container {
+            display: flex;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .time-column {
+            width: 80px;
+            background: #f8f9fa;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        .time-slot {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #666;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .time-slot:first-child {
+            height: 40px;
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+        }
+
+        .days-container {
+            display: flex;
+            flex: 1;
+        }
+
+        .day-column {
+            flex: 1;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        .day-column:last-child {
+            border-right: none;
+        }
+
+        .day-header {
+            height: 40px;
+            background: #667eea;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .day-body {
+            min-height: 720px;
+            position: relative;
+        }
+
+        .course-block {
+            position: absolute;
+            left: 5px;
+            right: 5px;
+            border-radius: 8px;
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .course-block:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .course-block h4 {
+            font-size: 12px;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .course-block p {
+            font-size: 10px;
+            opacity: 0.9;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .course-list {
+            margin-top: 20px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+
+        .course-list h2 {
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .course-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .course-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .course-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .course-card h3 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .course-card p {
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+
+        .course-card .card-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .card-actions .btn {
+            flex: 1;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+
+        .btn-edit {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .btn-edit:hover {
+            background: #e0a800;
+        }
+
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #c82333;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .modal-header h3 {
+            color: #333;
+            font-size: 20px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #666;
+            padding: 5px;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        #course-form {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group input[type="color"] {
+            padding: 2px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .form-actions .btn {
+            flex: 1;
+            padding: 12px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            background-size: contain;
+            background-repeat: no-repeat;
+        }
+
+        .icon-calendar {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23667eea'%3E%3Cpath d='M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z'/%3E%3C/svg%3E");
+        }
+
+        .icon-plus {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'/%3E%3C/svg%3E");
+        }
+
+        .icon-refresh {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23333'%3E%3Cpath d='M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'/%3E%3C/svg%3E");
+        }
+
+        .icon-list {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23667eea'%3E%3Cpath d='M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z'/%3E%3C/svg%3E");
+        }
+
+        .icon-edit {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23333'%3E%3Cpath d='M3 17.25V20h2.75L17.81 9.94l-2.75-2.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/%3E%3C/svg%3E");
+        }
+
+        .icon-trash {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z'/%3E%3C/svg%3E");
+        }
+
+        .icon-calendar-times {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23999'%3E%3Cpath d='M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z'/%3E%3C/svg%3E");
+        }
+
+        .icon-chalkboard {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23666'%3E%3Cpath d='M9.37 17l.42 2H4v-2h5.37zm6.26 0l.42 2H12v-2h3.63zM21 3H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14z'/%3E%3C/svg%3E");
+        }
+
+        .icon-map-marker {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23666'%3E%3Cpath d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z'/%3E%3C/svg%3E");
+        }
+
+        .icon-clock {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23666'%3E%3Cpath d='M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z'/%3E%3C/svg%3E");
+        }
+
+        .icon-book-open {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23666'%3E%3Cpath d='M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z'/%3E%3C/svg%3E");
+        }
+
+        .icon-times {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23666'%3E%3Cpath d='M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'/%3E%3C/svg%3E");
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .schedule-container {
+                overflow-x: auto;
+            }
+            
+            .course-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><span class="icon icon-calendar"></span> 校园课程表智能体</h1>
+            <div class="header-actions">
+                <button id="add-course-btn" class="btn btn-primary">
+                    <span class="icon icon-plus"></span> 添加课程
+                </button>
+                <button id="refresh-btn" class="btn btn-secondary">
+                    <span class="icon icon-refresh"></span> 刷新
+                </button>
+            </div>
+        </header>
+
+        <div class="schedule-container">
+            <div class="time-column">
+                <div class="time-slot"></div>
+                <div class="time-slot">08:00</div>
+                <div class="time-slot">08:50</div>
+                <div class="time-slot">10:00</div>
+                <div class="time-slot">10:50</div>
+                <div class="time-slot">11:40</div>
+                <div class="time-slot">14:00</div>
+                <div class="time-slot">14:50</div>
+                <div class="time-slot">16:00</div>
+                <div class="time-slot">16:50</div>
+                <div class="time-slot">17:40</div>
+                <div class="time-slot">19:00</div>
+                <div class="time-slot">19:50</div>
+            </div>
+
+            <div class="days-container">
+                <div class="day-column" data-day="1">
+                    <div class="day-header">周一</div>
+                    <div class="day-body" id="day-1"></div>
+                </div>
+                <div class="day-column" data-day="2">
+                    <div class="day-header">周二</div>
+                    <div class="day-body" id="day-2"></div>
+                </div>
+                <div class="day-column" data-day="3">
+                    <div class="day-header">周三</div>
+                    <div class="day-body" id="day-3"></div>
+                </div>
+                <div class="day-column" data-day="4">
+                    <div class="day-header">周四</div>
+                    <div class="day-body" id="day-4"></div>
+                </div>
+                <div class="day-column" data-day="5">
+                    <div class="day-header">周五</div>
+                    <div class="day-body" id="day-5"></div>
+                </div>
+                <div class="day-column" data-day="6">
+                    <div class="day-header">周六</div>
+                    <div class="day-body" id="day-6"></div>
+                </div>
+                <div class="day-column" data-day="7">
+                    <div class="day-header">周日</div>
+                    <div class="day-body" id="day-7"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="course-list">
+            <h2><span class="icon icon-list"></span> 课程列表</h2>
+            <div id="course-list-container"></div>
+        </div>
+    </div>
+
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">添加课程</h3>
+                <button class="close-btn" id="close-modal">
+                    <span class="icon icon-times"></span>
+                </button>
+            </div>
+            <form id="course-form">
+                <input type="hidden" id="course-id">
+                <div class="form-group">
+                    <label for="course-name">课程名称</label>
+                    <input type="text" id="course-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="course-teacher">授课教师</label>
+                    <input type="text" id="course-teacher" required>
+                </div>
+                <div class="form-group">
+                    <label for="course-location">上课地点</label>
+                    <input type="text" id="course-location" required>
+                </div>
+                <div class="form-group">
+                    <label for="course-day">星期几</label>
+                    <select id="course-day" required>
+                        <option value="1">周一</option>
+                        <option value="2">周二</option>
+                        <option value="3">周三</option>
+                        <option value="4">周四</option>
+                        <option value="5">周五</option>
+                        <option value="6">周六</option>
+                        <option value="7">周日</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="course-start-time">开始时间</label>
+                    <select id="course-start-time" required>
+                        <option value="08:00">08:00</option>
+                        <option value="08:50">08:50</option>
+                        <option value="10:00">10:00</option>
+                        <option value="10:50">10:50</option>
+                        <option value="11:40">11:40</option>
+                        <option value="14:00">14:00</option>
+                        <option value="14:50">14:50</option>
+                        <option value="16:00">16:00</option>
+                        <option value="16:50">16:50</option>
+                        <option value="17:40">17:40</option>
+                        <option value="19:00">19:00</option>
+                        <option value="19:50">19:50</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="course-end-time">结束时间</label>
+                    <select id="course-end-time" required>
+                        <option value="08:50">08:50</option>
+                        <option value="10:00">10:00</option>
+                        <option value="10:50">10:50</option>
+                        <option value="11:40">11:40</option>
+                        <option value="12:30">12:30</option>
+                        <option value="14:50">14:50</option>
+                        <option value="16:00">16:00</option>
+                        <option value="16:50">16:50</option>
+                        <option value="17:40">17:40</option>
+                        <option value="18:30">18:30</option>
+                        <option value="19:50">19:50</option>
+                        <option value="20:40">20:40</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="course-week-range">周次范围</label>
+                    <input type="text" id="course-week-range" placeholder="如: 1-16周 或 全周" value="全周">
+                </div>
+                <div class="form-group">
+                    <label for="course-credits">学分</label>
+                    <input type="number" id="course-credits" min="1" max="6" value="3">
+                </div>
+                <div class="form-group">
+                    <label for="course-color">课程颜色</label>
+                    <input type="color" id="course-color" value="#4CAF50">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancel-btn">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'campus_courses';
+        const timeSlots = ['08:00', '08:50', '10:00', '10:50', '11:40', '14:00', '14:50', '16:00', '16:50', '17:40', '19:00', '19:50'];
+        const dayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+        let courses = [];
+
+        function loadCourses() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                courses = JSON.parse(stored);
+            } else {
+                courses = [
+                    { id: '1', name: '高等数学', teacher: '张教授', location: '教学楼A-301', dayOfWeek: 1, startTime: '08:00', endTime: '10:00', weekRange: '1-16周', credits: 4, color: '#4CAF50' },
+                    { id: '2', name: '大学英语', teacher: '李老师', location: '语音楼B-205', dayOfWeek: 2, startTime: '14:00', endTime: '15:40', weekRange: '1-16周', credits: 3, color: '#2196F3' },
+                    { id: '3', name: '数据结构', teacher: '王教授', location: '计算机楼C-401', dayOfWeek: 3, startTime: '10:00', endTime: '11:40', weekRange: '1-16周', credits: 4, color: '#FF9800' },
+                    { id: '4', name: '操作系统', teacher: '赵老师', location: '计算机楼C-401', dayOfWeek: 4, startTime: '08:00', endTime: '09:40', weekRange: '1-16周', credits: 3, color: '#9C27B0' },
+                    { id: '5', name: '体育', teacher: '孙教练', location: '体育馆', dayOfWeek: 5, startTime: '16:00', endTime: '17:40', weekRange: '1-16周', credits: 2, color: '#E91E63' },
+                    { id: '6', name: '线性代数', teacher: '周教授', location: '教学楼A-201', dayOfWeek: 1, startTime: '14:00', endTime: '15:40', weekRange: '1-16周', credits: 3, color: '#00BCD4' },
+                    { id: '7', name: '概率论', teacher: '吴老师', location: '教学楼A-302', dayOfWeek: 2, startTime: '08:00', endTime: '09:40', weekRange: '1-16周', credits: 3, color: '#FF5722' },
+                    { id: '8', name: '软件工程', teacher: '郑教授', location: '计算机楼C-501', dayOfWeek: 3, startTime: '14:00', endTime: '16:00', weekRange: '1-16周', credits: 4, color: '#607D8B' },
+                ];
+                saveCourses();
+            }
+        }
+
+        function saveCourses() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(courses));
+        }
+
+        function fetchCourses() {
+            loadCourses();
+            renderSchedule();
+            renderCourseList();
+        }
+
+        function getTimeSlotIndex(time) {
+            return timeSlots.indexOf(time);
+        }
+
+        function calculateCoursePosition(course) {
+            const startIndex = getTimeSlotIndex(course.startTime);
+            const endIndex = getTimeSlotIndex(course.endTime);
+            
+            if (startIndex === -1 || endIndex === -1) {
+                return { top: 40, height: 60 };
+            }
+            
+            const top = 40 + startIndex * 60;
+            const height = (endIndex - startIndex + 1) * 60;
+            
+            return { top, height };
+        }
+
+        function renderSchedule() {
+            for (let day = 1; day <= 7; day++) {
+                const dayBody = document.getElementById(`day-${day}`);
+                dayBody.innerHTML = '';
+                
+                const dayCourses = courses.filter(course => course.dayOfWeek === day);
+                
+                dayCourses.forEach(course => {
+                    const { top, height } = calculateCoursePosition(course);
+                    const courseBlock = document.createElement('div');
+                    courseBlock.className = 'course-block';
+                    courseBlock.style.top = `${top}px`;
+                    courseBlock.style.height = `${height}px`;
+                    courseBlock.style.backgroundColor = course.color;
+                    courseBlock.style.color = '#fff';
+                    
+                    courseBlock.innerHTML = `
+                        <h4>${course.name}</h4>
+                        <p>${course.teacher}</p>
+                        <p>${course.location}</p>
+                        <p>${course.weekRange}</p>
+                    `;
+                    
+                    courseBlock.addEventListener('click', () => {
+                        editCourse(course);
+                    });
+                    
+                    dayBody.appendChild(courseBlock);
+                });
+            }
+        }
+
+        function renderCourseList() {
+            const container = document.getElementById('course-list-container');
+            
+            if (courses.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <span class="icon icon-calendar-times" style="width: 48px; height: 48px;"></span>
+                        <p>暂无课程，请添加课程</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="course-cards">
+                    ${courses.map(course => `
+                        <div class="course-card">
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                                <div style="width: 12px; height: 12px; border-radius: 50%; background: ${course.color};"></div>
+                                <h3>${course.name}</h3>
+                            </div>
+                            <p><span class="icon icon-chalkboard"></span> ${course.teacher}</p>
+                            <p><span class="icon icon-map-marker"></span> ${course.location}</p>
+                            <p><span class="icon icon-clock"></span> ${dayNames[course.dayOfWeek - 1]} ${course.startTime} - ${course.endTime}</p>
+                            <p><span class="icon icon-book-open"></span> ${course.weekRange} | ${course.credits}学分</p>
+                            <div class="card-actions">
+                                <button class="btn btn-edit" onclick="editCourse(${JSON.stringify(course).split('"').join('\\"')})">
+                                    <span class="icon icon-edit"></span> 编辑
+                                </button>
+                                <button class="btn btn-delete" onclick="deleteCourse('${course.id}')">
+                                    <span class="icon icon-trash"></span> 删除
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function openModal(title) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+            document.getElementById('course-form').reset();
+            document.getElementById('course-id').value = '';
+        }
+
+        function addCourse() {
+            document.getElementById('course-form').reset();
+            document.getElementById('course-id').value = '';
+            openModal('添加课程');
+        }
+
+        function editCourse(course) {
+            document.getElementById('course-id').value = course.id;
+            document.getElementById('course-name').value = course.name;
+            document.getElementById('course-teacher').value = course.teacher;
+            document.getElementById('course-location').value = course.location;
+            document.getElementById('course-day').value = course.dayOfWeek;
+            document.getElementById('course-start-time').value = course.startTime;
+            document.getElementById('course-end-time').value = course.endTime;
+            document.getElementById('course-week-range').value = course.weekRange;
+            document.getElementById('course-credits').value = course.credits;
+            document.getElementById('course-color').value = course.color;
+            openModal('编辑课程');
+        }
+
+        function saveCourse(event) {
+            event.preventDefault();
+            
+            const courseId = document.getElementById('course-id').value;
+            const courseData = {
+                id: courseId || Date.now().toString(),
+                name: document.getElementById('course-name').value,
+                teacher: document.getElementById('course-teacher').value,
+                location: document.getElementById('course-location').value,
+                dayOfWeek: parseInt(document.getElementById('course-day').value),
+                startTime: document.getElementById('course-start-time').value,
+                endTime: document.getElementById('course-end-time').value,
+                weekRange: document.getElementById('course-week-range').value,
+                credits: parseInt(document.getElementById('course-credits').value),
+                color: document.getElementById('course-color').value
+            };
+            
+            if (courseId) {
+                const index = courses.findIndex(c => c.id === courseId);
+                if (index !== -1) {
+                    courses[index] = courseData;
+                }
+            } else {
+                courses.push(courseData);
+            }
+            
+            saveCourses();
+            closeModal();
+            fetchCourses();
+        }
+
+        function deleteCourse(courseId) {
+            if (!confirm('确定要删除这门课程吗？')) {
+                return;
+            }
+            
+            courses = courses.filter(c => c.id !== courseId);
+            saveCourses();
+            fetchCourses();
+        }
+
+        document.getElementById('add-course-btn').addEventListener('click', addCourse);
+        document.getElementById('refresh-btn').addEventListener('click', fetchCourses);
+        document.getElementById('close-modal').addEventListener('click', closeModal);
+        document.getElementById('cancel-btn').addEventListener('click', closeModal);
+        document.getElementById('course-form').addEventListener('submit', saveCourse);
+
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('modal')) {
+                closeModal();
+            }
+        });
+
+        fetchCourses();
+    </script>
+</body>
+</html>
